@@ -1,264 +1,453 @@
-# Smart Irrigation System
+# Smart Irrigation System 🌱💧
 
-A connected, crop-aware irrigation and water-management prototype combining embedded control, soil and tank sensing, weather-aware scheduling, and a local/remote user interface.
+**An IoT-based intelligent irrigation system combining real-time soil monitoring, automated water management, weather data, and crop-specific irrigation strategies.**
 
-> **Project status:** Architecture and budgeting phase — implementation and validation pending.  
-> **Documentation language:** English  
-> **Target prototype:** Small garden, initially two independently controlled irrigation zones.
+> **Project status:** Design and development phase. The hardware architecture, functional requirements, and initial system design are being defined. Features described as planned are not yet implemented or validated.
 
-## Overview
+## 1. Project Overview
 
-The Smart Irrigation System is designed to manage both the water reserve and irrigation of a small garden. It will monitor soil conditions, estimate the water level in an existing tank, control irrigation zones, and supervise an existing 220 V AC borehole pump through an appropriately rated and isolated control interface.
+The Smart Irrigation System is an intelligent agriculture project designed to optimize water consumption and simplify irrigation management.
 
-The software is intended to go beyond fixed timers. Users will be able to select crop profiles, specify crop growth stages and plot location, and let a decision engine adapt irrigation plans using local sensor readings and weather forecasts.
+The system combines embedded electronics, environmental sensors, wireless communication, weather information, and crop-specific parameters to make more informed irrigation decisions.
 
-The repository documents the proposed design. Hardware choices and software behaviour remain subject to implementation, calibration, and testing. No performance claims are considered validated until measured results are recorded.
+The physical prototype will initially manage **two independent irrigation zones**. However, the software architecture is intended to support multiple crops and irrigation zones, allowing the system to evolve beyond the initial prototype.
 
-## Main Objectives
+The system will also monitor a water storage tank, manage its automatic filling, and provide both local and remote supervision.
 
-- Monitor soil moisture in multiple irrigation zones.
-- Monitor ambient temperature and light conditions.
-- Measure tank water level and display estimated volume in litres and percentage.
-- Automatically fill the tank while respecting operating and safety conditions.
-- Control irrigation independently by zone.
-- Provide crop-specific irrigation profiles and configurable growth stages.
-- Use plot geolocation and weather forecasts to adapt irrigation scheduling.
-- Provide local LCD feedback and remote application monitoring/control.
-- Keep essential control and safety functions available when internet access is unavailable.
-- Record decisions, events, faults, and user actions for traceability.
+## 2. Project Objectives
 
-## Functional Architecture
+The main objectives are to:
 
-### 1. Water Tank Management
+- Automate irrigation according to soil moisture and crop requirements.
+- Monitor environmental conditions in real time.
+- Manage water storage and prevent tank overflow or critical water shortages.
+- Integrate weather forecasts into irrigation decisions.
+- Adapt irrigation strategies to different crops and growth stages.
+- Reduce unnecessary water consumption.
+- Provide local and remote monitoring and control.
+- Maintain essential irrigation functions when Internet access is unavailable.
 
-The prototype will use the existing water tank and borehole installation.
+## 3. Planned Features
 
-**Proposed sensing and control:**
-- One waterproof ultrasonic distance sensor (for example, JSN-SR04T) as the primary continuous level measurement.
-- Two independent float switches: low-level and high-level safety thresholds.
-- Tank geometry and sensor offset configured during commissioning.
-- ESP32 calculates estimated water height, volume in litres, and fill percentage.
-- The borehole pump is controlled indirectly through a properly rated contactor and isolated driver/interface, while retaining the existing pump controller and electrical protections.
+### 3.1. Smart Irrigation Management
 
-**Automatic filling sequence:**
-1. A low-level condition requests tank filling.
-2. The controller checks daylight permission, sensor validity, high-level safety, and other configured interlocks.
-3. If all conditions are valid, it requests pump operation through the contactor interface.
-4. Filling stops at the high-level threshold or immediately when a safety fault occurs.
-5. The event and reason are recorded and displayed.
+The prototype will initially include two independently controlled irrigation zones.
 
-The float switches are safety inputs; they do not replace the continuous ultrasonic measurement. A sensor disagreement, invalid reading, or high-level safety activation must prevent unsafe filling and raise an alert.
+Each zone will have its own soil moisture sensor and irrigation valve.
 
-### 2. Smart Irrigation Control
+Planned capabilities:
 
-- Initial physical prototype: two independently controlled irrigation zones.
-- Two capacitive soil-moisture sensors, one per zone.
-- Two normally closed irrigation solenoid valves, subject to hydraulic pressure and flow verification.
-- Existing borehole pump and tank are reused; no additional irrigation pump is assumed in the initial budget.
-- Irrigation decisions consider crop profile, growth stage, soil moisture, schedule, available water, and weather information.
-- Manual commands remain subject to safety interlocks.
+- Real-time soil moisture monitoring.
+- Independent control of each irrigation zone.
+- Automatic irrigation based on configurable thresholds and crop requirements.
+- Manual irrigation control.
+- Configurable irrigation schedules.
+- Irrigation duration management.
+- Automatic stopping when irrigation conditions are no longer satisfied.
+- Irrigation history and event logging.
 
-The software architecture should support more than two logical zones in the future, even though the first hardware prototype has two.
+### 3.2. Crop Profiles Library
 
-### 3. Agricultural Crop Profiles Library
+A crop profile system will allow irrigation strategies to be adapted to different agricultural plants.
 
-The application will provide reusable crop profiles (also called crop presets or crop knowledge profiles). Initial candidate crops include:
+Initial crop examples:
 
-- Tomato
 - Maize
 - Cassava
 - Yam
+- Tomato
 
-A profile may include:
-- Crop name and reference information.
-- Growth stages and stage-specific crop coefficients or water-demand parameters.
-- Reference irrigation method and efficiency assumptions.
-- Soil-moisture thresholds and operational constraints.
-- Reference scheduling parameters.
-- Source, region, assumptions, and date of review for agronomic values.
+Each crop profile is intended to contain:
 
-Crop profiles must be based on credible agronomic references and be configurable. Water requirements are not fixed universal values: they vary with growth stage, soil, climate, planting density, irrigation method, and local conditions. The system must not present illustrative values as validated agronomic recommendations.
+- Crop identification.
+- Growth stages.
+- Reference water requirements.
+- Recommended soil moisture ranges.
+- Crop coefficient (Kc), where applicable.
+- Irrigation recommendations.
+- Relevant soil and environmental parameters.
 
-### 4. Weather and Geolocation Engine
+The software will be designed to support the addition of new crops without requiring changes to the physical hardware.
 
-The plot location can be provided through phone geolocation (with user permission) or manual latitude/longitude entry. The location is used to request weather data for the plot, not merely the phone's current position.
+Crop parameters will be configurable and should be validated against reliable agronomic references and local growing conditions.
 
-A weather provider such as Open-Meteo may be integrated, subject to its current API terms and usage limits.
+### 3.3. Weather and Location Engine
 
-Potential inputs:
-- Forecast precipitation amount and timing.
-- Probability of precipitation.
-- Temperature.
+The system is planned to integrate geographical and weather information into irrigation decisions.
+
+Location may be configured through:
+
+- Manual coordinate entry.
+- GPS coordinates obtained from a connected mobile device.
+
+Planned weather data:
+
+- Air temperature.
 - Relative humidity.
+- Rainfall.
+- Precipitation probability.
 - Wind speed.
-- Solar radiation and reference evapotranspiration (ET₀), when available.
+- Solar radiation, where available.
+- Reference evapotranspiration (ET₀), where available.
 
-Weather forecasts are advisory inputs, not guarantees. A high probability of rain alone must not cancel irrigation. Decisions should consider expected rainfall amount, timing, forecast freshness, soil moisture, and crop needs. If weather data is unavailable or stale, the controller falls back to local sensors and the last valid safe schedule.
+A weather API such as [Open-Meteo](https://open-meteo.com/) may be used for this integration.
 
-### 5. Smart Irrigation Decision Engine
+The system will consider weather information before starting irrigation. For example, an upcoming rainfall event may justify reducing, postponing, or cancelling a scheduled irrigation cycle.
 
-The decision engine combines:
-- Selected crop profile and growth stage.
-- Soil moisture measurements.
-- Weather forecast and effective rainfall estimate.
-- Plot location and local conditions.
-- Tank water availability.
-- Configured schedule and user constraints.
+Precipitation probability alone will not determine an irrigation decision. The expected rainfall amount, timing, and reliability of the forecast must also be considered.
 
-A future agronomic calculation may use the crop evapotranspiration relationship:
+### 3.4. Smart Irrigation Decision Engine
 
-    ETc = ET₀ × Kc
+One of the main software components will be the Smart Irrigation Decision Engine.
 
-where ET₀ is reference evapotranspiration and Kc is the crop coefficient for the relevant stage. Net irrigation demand must then account for effective rainfall, soil-water status, irrigation efficiency, and system limits.
+Its purpose is to combine several sources of information before making an irrigation recommendation.
 
-Possible decisions include:
-- Keep a scheduled irrigation event.
-- Reduce its duration or target volume.
-- Postpone and reassess after forecast rainfall.
-- Skip an event when measured soil moisture and effective rainfall indicate sufficient water.
-- Raise an alert when inputs are unreliable or conflicting.
+Planned inputs:
 
-Every automatic change should be logged with its reason, input snapshot, and timestamp.
+- Soil moisture.
+- Crop profile.
+- Crop growth stage.
+- Irrigation schedule.
+- Weather conditions.
+- Forecast rainfall.
+- Reference evapotranspiration (ET₀).
+- Crop coefficient (Kc).
+- Water availability in the storage tank.
 
-### 6. Day/Night Detection
+Where sufficient data is available, crop evapotranspiration may be estimated using:
 
-An LDR (photoresistor) will provide a local light-level signal. A configurable threshold and hysteresis will classify the environment as DAY or NIGHT and show that state in both the LCD and application.
+**ETc = ET₀ × Kc**
 
-The initial operating rule is that the **borehole tank-filling pump must not be started at night**. This rule is distinct from irrigation using water already stored in the tank: irrigation from the tank may still be allowed at night if the crop schedule and safety conditions permit it.
+The engine will be designed to make decisions such as:
 
-The LDR is not a safety-rated device. Its threshold must be calibrated to avoid false transitions caused by shadows, clouds, or artificial lighting. A manual test mode must not bypass electrical, tank-level, or motor protections.
+- Start irrigation.
+- Continue irrigation.
+- Reduce irrigation.
+- Postpone irrigation.
+- Cancel irrigation.
 
-### 7. Local Display and Application
+Each automatic decision should be recorded with its reason, allowing users to understand why the system acted.
 
-The existing character LCD and its 4-pin I²C adapter will be reused.
+The decision engine must also distinguish between normal operating conditions and safety conditions. Safety rules always take priority over irrigation recommendations.
 
-The LCD is expected to display:
-- Day/night state.
-- Tank level in litres and percentage.
-- Borehole filling state.
-- Zone states and soil-moisture readings.
-- System status and important warnings.
+### 3.5. Water Tank Monitoring and Automatic Filling
 
-The connected application is expected to provide:
-- Tank level and system dashboard.
-- Zone configuration and manual control.
-- Crop profile selection and growth-stage configuration.
-- Plot geolocation settings.
-- Weather information and last synchronization time.
-- Irrigation schedule and automatic decision explanations.
-- Event history, alerts, and sensor fault indications.
+The system will monitor the water storage tank independently from the irrigation zones.
 
-## Proposed Hardware
+The planned configuration includes:
 
-| Subsystem | Proposed component | Quantity | Status |
-|---|---|---:|---|
-| Main controller | ESP32 DevKit with Wi-Fi | 1 | To purchase |
-| Soil sensing | Capacitive soil-moisture sensor | 2 | To purchase |
-| Temperature | DHT22 or equivalent | 1 | To purchase |
-| Tank measurement | Waterproof ultrasonic sensor, e.g. JSN-SR04T | 1 | To purchase |
-| Tank safety | Float switches (low and high) | 2 | To purchase |
-| Day/night | LDR and resistor network | 1 set | To purchase |
-| Borehole pump switching | Properly rated contactor and isolated control interface | 1 set | To purchase / size after motor data check |
-| Irrigation | Normally closed solenoid valves | 2 | To purchase / verify hydraulic compatibility |
-| Filtration | Irrigation filter and fittings | 1 set | To purchase |
-| Local display | LCD with I²C adapter | 1 | Already available |
-| Prototype wiring | Breadboard, existing relay, power supply, pipes and fittings | As needed | Partly available |
-| Water source | Existing solar-powered borehole installation and tank | 1 | Available |
+- An ultrasonic distance sensor for continuous water-level measurement.
+- Two independent float switches for low-level and high-level safety detection.
+- Automatic tank filling.
+- Automatic stopping when the maximum level is reached.
+- Low-water warnings.
+- Water-level visualization in litres and percentage.
 
-**Electrical safety:** The existing pump is a 220 V AC motor with its own control box. The ESP32 must never switch mains voltage directly. The final interface, contactor, overload protection, isolation, earthing, enclosure, and wiring must be selected and checked by a qualified electrician using the pump nameplate and existing controller documentation. The original pump protections must not be bypassed.
+The tank volume will be calculated from its internal dimensions and geometry. Sensor readings will require calibration to obtain reliable volume measurements.
 
-**Hydraulic validation:** Confirm tank outlet pressure, pump/valve compatibility, flow rate, pipe dimensions, and filtration before purchasing or installing valves. If gravity pressure is insufficient, an additional irrigation pump may be required and is not included in the current estimate.
+The high-level float switch will act as an independent overflow protection mechanism.
 
-## Preliminary Budget
+### 3.6. Day and Night Detection
 
-The current planning estimate for additional purchases is approximately **47,000–81,500 FCFA** for hardware, with transport and contingency bringing the overall planning envelope to approximately **55,000–94,500 FCFA**. A working target of **75,000 FCFA** is proposed, subject to local quotations and compatibility checks.
+A light-dependent resistor (LDR) will be used to detect ambient light conditions.
 
-Existing items assumed available:
-- Arduino Uno (kept for tests or secondary tasks; not the primary Wi-Fi controller).
+One important operating rule is that the borehole filling pump must not start at night.
+
+This restriction applies specifically to the borehole pump.
+
+Irrigation from the storage tank may still be permitted at night when the configured irrigation rules allow it.
+
+### 3.7. Local Display
+
+An I²C LCD display will provide basic information directly at the installation site.
+
+Planned information includes:
+
+- Soil moisture for each zone.
+- Temperature and humidity.
+- Water tank level.
+- Current irrigation status.
+- Pump status.
+- Network connection status.
+- System warnings and errors.
+
+The local display will remain useful even when remote connectivity is unavailable.
+
+### 3.8. Web and Mobile Interface
+
+A web-based interface, designed for mobile and desktop screens, is planned for system supervision and control.
+
+Planned capabilities:
+
+- Real-time system dashboard.
+- Soil moisture visualization.
+- Tank-level monitoring.
+- Temperature and humidity display.
+- Irrigation zone management.
+- Manual control.
+- Automatic mode configuration.
+- Crop profile management.
+- Weather information.
+- Irrigation schedules.
+- Event history and decision explanations.
+- System alerts.
+
+The interface will communicate with the embedded controller through a wireless communication layer.
+
+## 4. System Architecture
+
+The proposed architecture is divided into five main layers.
+
+| Layer | Main responsibility |
+|---|---|
+| Sensor Layer | Collect soil, environmental, water-level, and light measurements. |
+| Embedded Control Layer | Process sensor data and execute local control and safety rules. |
+| Decision Layer | Evaluate crop requirements, soil conditions, schedules, and weather information. |
+| Communication Layer | Exchange data between the ESP32 and the remote interface. |
+| User Interface Layer | Display system information and provide configuration and control features. |
+
+### 4.1. Embedded Controller
+
+The ESP32 is the proposed main controller because it provides integrated Wi-Fi connectivity and is suitable for IoT applications.
+
+It will handle:
+
+- Sensor acquisition.
+- Local decision processing.
+- Irrigation valve control.
+- Borehole pump control requests.
+- Tank-level monitoring.
+- Safety checks.
+- LCD communication.
+- Data exchange with the remote interface.
+
+The system should retain its essential local functions if the Internet connection is lost.
+
+### 4.2. Irrigation Zones
+
+The initial physical prototype will include:
+
+- Zone 1: independent soil moisture monitoring and irrigation control.
+- Zone 2: independent soil moisture monitoring and irrigation control.
+
+Each zone will use a normally closed 12 V solenoid valve, subject to final compatibility checks.
+
+The software architecture will not be limited to two zones.
+
+### 4.3. Water Supply Architecture
+
+The proposed water supply consists of:
+
+1. An existing borehole and 220 V AC pump.
+2. A storage tank.
+3. Two independently controlled irrigation lines.
+4. A water-level monitoring system.
+
+The existing borehole pump will be controlled indirectly through a suitably rated motor contactor and an isolated control interface.
+
+The actual water pressure and flow available from the tank must be tested before finalizing the hydraulic design. If gravity-fed distribution is insufficient, an additional distribution pump may be required.
+
+## 5. Planned Hardware
+
+The following components represent the current proposed hardware configuration. Final selections will depend on electrical compatibility, availability, and testing.
+
+| Component | Quantity | Purpose |
+|---|---:|---|
+| ESP32 development board | 1 | Main embedded controller |
+| Capacitive soil moisture sensor | 2 | Soil monitoring for two zones |
+| DHT22 | 1 | Temperature and humidity |
+| JSN-SR04T waterproof ultrasonic sensor | 1 | Continuous tank-level measurement |
+| Float switch | 2 | Low- and high-level safety detection |
+| LDR and resistors | 1 set | Day/night detection |
+| 12 V normally closed solenoid valve | 2 | Independent irrigation control |
+| Motor contactor | 1 | Indirect borehole pump control |
+| Isolated control interface | 1 | Electrical separation for pump control |
+| Protective enclosure | 1 | Electronics protection |
+| Wiring and connectors | As needed | Electrical connections |
+| Hydraulic filter and accessories | As needed | Water distribution |
+
+### 5.1. Existing Equipment
+
+The following equipment is already available and intended for reuse where compatible:
+
+- Arduino Uno.
 - Breadboard.
-- Existing relay module (reuse only if electrically suitable).
-- Existing 5 V / 12 V power supply (verify output ratings and isolation).
-- LCD and I²C adapter.
-- Existing tank, borehole pump and pump control box.
-- Existing pipes and fittings.
+- Relay module.
+- LCD display with I²C adapter.
+- 5 V and 12 V power supplies.
+- Water tank.
+- Existing 220 V AC borehole pump and its control box.
+- Pipes and hydraulic fittings.
+- Additional electronic components.
 
-The estimate is provisional. Contactor sizing, valve voltage, tank geometry, hydraulic pressure, and the existing power-supply ratings must be confirmed before purchase. Weather/geolocation integration is primarily software and is not included as a new hardware cost.
+The Arduino Uno is available for development and testing, but the ESP32 is the intended main controller for the final prototype.
 
-## Proposed Software Modules
+## 6. Software Architecture
 
-- **crop_profiles:** crop presets, growth stages, agronomic references, and editable parameters.
-- **weather_location:** plot coordinates, weather provider integration, forecast freshness, and caching.
-- **sensor_manager:** sensor acquisition, filtering, calibration, and fault detection.
-- **tank_manager:** level-to-volume conversion, filling state machine, and tank safety logic.
-- **irrigation_scheduler:** schedules, zone configuration, and manual overrides.
-- **decision_engine:** crop demand, soil-water status, effective rainfall, and irrigation decisions.
-- **device_gateway:** communication between application and ESP32.
-- **lcd_interface:** local status and warning display.
-- **event_logger:** decision explanations, faults, and operating history.
+The software will be developed using a modular approach to separate hardware management, irrigation logic, communication, and user interaction.
 
-## Reliability and Safety Principles
+Proposed embedded software modules:
 
-- Essential control must continue locally when internet or weather services are unavailable.
-- Invalid or stale sensor readings must be detected and surfaced.
-- Tank high-level and low-level protections must be independent of cloud services.
-- The pump must stop on high-level safety activation or invalid critical tank sensing.
-- Weather forecasts must never override physical safety interlocks.
-- Manual commands must not bypass motor, electrical, or tank protections.
-- Mains-voltage wiring must remain isolated from low-voltage electronics.
-- All thresholds and calibration values must be documented and adjustable.
+- `SensorManager` — sensor acquisition and validation.
+- `SoilMoistureManager` — soil moisture processing and calibration.
+- `EnvironmentManager` — temperature and humidity monitoring.
+- `TankManager` — tank-level measurement and filling logic.
+- `LightManager` — day/night detection.
+- `ZoneManager` — independent irrigation zone management.
+- `PumpManager` — borehole pump control requests.
+- `CropProfileManager` — crop data and growth-stage parameters.
+- `WeatherManager` — weather data integration.
+- `IrrigationDecisionEngine` — irrigation recommendations and decisions.
+- `SafetyManager` — safety rules and fault handling.
+- `DisplayManager` — local LCD interface.
+- `CommunicationManager` — communication with the web/mobile interface.
+- `EventLogger` — system events and decision history.
 
-## Repository Structure
+The exact implementation and communication protocol will be defined during development.
 
-    smart-irrigation-system/
-    ├── README.md
-    ├── docs/
-    ├── hardware/
-    │   └── BOM/
-    ├── firmware/
-    ├── application/
-    ├── simulations/
-    ├── tests/
-    ├── media/
-    └── .github/
+## 7. Safety and Reliability
 
-## Development Roadmap
+Safety is a fundamental design requirement.
 
-- [ ] Confirm tank dimensions, sensor mounting, and volume calibration.
-- [ ] Record pump nameplate data and inspect existing pump control/protection box.
-- [ ] Verify hydraulic pressure, flow, valve compatibility, and irrigation layout.
-- [ ] Confirm ESP32, sensor, relay/driver, and contactor interface specifications.
-- [ ] Build and test tank-level measurement and float safety logic.
-- [ ] Implement day/night detection and filling state machine.
-- [ ] Implement two-zone soil monitoring and irrigation control.
-- [ ] Develop LCD interface.
-- [ ] Develop application dashboard and device communication.
-- [ ] Build initial crop profiles from documented agronomic references.
-- [ ] Integrate plot geolocation and weather forecasts.
-- [ ] Implement and test weather-aware irrigation decisions.
-- [ ] Perform subsystem and integrated-system validation.
-- [ ] Record measured results, limitations, and demonstration media.
+The following principles will guide the implementation:
 
-## Testing and Validation
+- The ESP32 must never be directly connected to 220 V AC.
+- The borehole pump must be controlled through an appropriately rated contactor and isolated interface.
+- Existing motor protections must be retained and checked.
+- Proper earthing and electrical protection must be maintained.
+- Electrical enclosures must be suitable for the installation environment.
+- The irrigation valves should default to the closed position when control power is lost.
+- The high-level float switch must provide independent overflow protection.
+- Low-water conditions must prevent unsafe pump operation.
+- Sensor faults must be detected where possible.
+- Loss of Internet connectivity must not disable essential local safety rules.
+- Manual control must not bypass critical safety protections.
 
-Tests will be documented before results are claimed. Planned validation includes:
-- Tank level calibration against measured water volumes.
-- Float-switch fault and high/low safety tests.
-- Pump start/stop request tests using a safe isolated test setup.
-- LDR day/night threshold and hysteresis tests.
-- Soil sensor calibration and comparison across zones.
-- Valve operation, leakage, and flow tests.
-- Offline operation and stale-weather-data tests.
-- Crop profile and weather decision scenario tests.
-- End-to-end logging and application/LCD consistency tests.
+**Electrical safety note:** The 220 V AC pump circuit and its protection devices must be installed or modified by a qualified electrician. The final contactor, protection, and wiring specifications must be selected according to the actual motor characteristics, including starting current.
 
-## Results
+## 8. Development Roadmap
 
-No measured performance results are published yet. Results will be added after repeatable tests have been performed.
+The project will be developed incrementally.
 
-## Author
+| Phase | Planned work |
+|---|---|
+| 1. System Design | Finalize architecture, requirements, and component selection. |
+| 2. Hardware Preparation | Acquire missing components and prepare the prototype. |
+| 3. Sensor Integration | Connect and calibrate sensors. |
+| 4. Basic Irrigation Control | Implement independent control of the two irrigation zones. |
+| 5. Tank Management | Implement water-level measurement and automatic filling logic. |
+| 6. Embedded Safety | Integrate protection rules and fault handling. |
+| 7. Local Interface | Implement LCD monitoring. |
+| 8. Wireless Communication | Establish ESP32 communication with the remote interface. |
+| 9. Web/Mobile Interface | Develop monitoring and control features. |
+| 10. Crop Profiles | Implement crop-specific parameters and growth stages. |
+| 11. Weather Integration | Integrate weather data and location configuration. |
+| 12. Decision Engine | Combine soil, crop, and weather data for irrigation decisions. |
+| 13. System Testing | Perform functional, reliability, and field tests. |
+| 14. Documentation | Publish test results, diagrams, photos, and demonstration videos. |
 
-**COGNYAX DIGITAL**
+## 9. Testing and Validation
 
-## License
+The system will require several stages of testing before being considered operational.
 
-This project is released under the MIT License. See [LICENSE](LICENSE).
+Planned tests include:
+
+- Soil moisture sensor calibration.
+- Temperature and humidity measurement validation.
+- Tank-level measurement calibration.
+- Float-switch safety testing.
+- Independent irrigation zone testing.
+- Pump control and electrical safety verification.
+- Automatic filling and overflow prevention tests.
+- Day/night operating rule verification.
+- Network interruption and reconnection tests.
+- Weather-data availability and failure handling.
+- Irrigation decision validation under different scenarios.
+- Field testing under real agricultural conditions.
+
+Measured results and observed limitations will be documented as development progresses.
+
+## 10. Repository Structure
+
+The repository is organized to separate hardware documentation, embedded software, interface development, testing, and project documentation.
+
+```text
+smart-irrigation-system/
+│
+├── docs/
+│   ├── architecture/
+│   ├── diagrams/
+│   ├── hardware/
+│   ├── software/
+│   └── testing/
+│
+├── firmware/
+│   ├── include/
+│   ├── src/
+│   └── platformio.ini
+│
+├── hardware/
+│   ├── schematics/
+│   ├── wiring/
+│   ├── components/
+│   └── enclosure/
+│
+├── software/
+│   ├── web-app/
+│   ├── mobile/
+│   └── shared/
+│
+├── tests/
+│   ├── unit/
+│   ├── integration/
+│   └── field/
+│
+├── media/
+│   ├── photos/
+│   ├── diagrams/
+│   └── videos/
+│
+├── .gitignore
+├── LICENSE
+└── README.md
+```
+
+Some directories and files are initial project placeholders and will be populated as implementation progresses.
+
+## 11. Expected Outcomes
+
+At completion, the project is expected to demonstrate:
+
+- An operational two-zone smart irrigation prototype.
+- Automated tank-level monitoring and filling.
+- Independent irrigation control.
+- Embedded control with local safety mechanisms.
+- Remote monitoring and configuration.
+- Crop-specific irrigation management.
+- Weather-aware irrigation recommendations.
+- Documented hardware and software architecture.
+- Experimental results from real-world testing.
+
+The project is intended to demonstrate practical skills in:
+
+- Embedded systems engineering.
+- Electronics and sensor integration.
+- IoT communication.
+- Automation and control systems.
+- Software architecture.
+- Environmental monitoring.
+- Applied agricultural technology.
+
+## 12. References
+
+- [Espressif — Arduino ESP32 Documentation](https://docs.espressif.com/projects/arduino-esp32/en/latest/)
+- [Espressif — ESP32 Wi-Fi API](https://docs.espressif.com/projects/arduino-esp32/en/latest/api/wifi.html)
+- [Open-Meteo — Weather API](https://open-meteo.com/)
+
+---
+
+**Project:** Smart Irrigation System  
+**Category:** Embedded Systems · IoT · Smart Agriculture · Automation  
+**Main Controller:** ESP32  
+**Initial Prototype:** Two independent irrigation zones  
+**Development Status:** Design and preparation phase
